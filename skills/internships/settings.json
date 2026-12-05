@@ -1,0 +1,11 @@
+{
+  "site": {
+    "folder": "paia-internships",
+    "url": "http://127.0.0.1:4321"
+  },
+  "permissions": {
+    "allow": [
+      "mcp__internships"
+    ]
+  }
+}

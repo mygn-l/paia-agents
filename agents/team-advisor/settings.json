@@ -1,0 +1,82 @@
+{
+  "ask": {
+    "tool": "ask_team_advisor",
+    "description": "Ask the team-advisor when you're stuck or unsure: one idea, from Linear and Slack only.",
+    "arguments": {
+      "question": {
+        "type": "string",
+        "description": "the question you're stuck on, with what it needs to be understood"
+      }
+    },
+    "required": [
+      "question"
+    ],
+    "prompt": "{question}",
+    "builtin_tools": ""
+  },
+  "permissions": {
+    "allow": [
+      "mcp__claude_ai_Linear__get_agent_skill",
+      "mcp__claude_ai_Linear__get_attachment",
+      "mcp__claude_ai_Linear__get_diff",
+      "mcp__claude_ai_Linear__get_diff_threads",
+      "mcp__claude_ai_Linear__get_document",
+      "mcp__claude_ai_Linear__get_initiative",
+      "mcp__claude_ai_Linear__get_issue",
+      "mcp__claude_ai_Linear__get_issue_status",
+      "mcp__claude_ai_Linear__get_milestone",
+      "mcp__claude_ai_Linear__get_notifications",
+      "mcp__claude_ai_Linear__get_project",
+      "mcp__claude_ai_Linear__get_release",
+      "mcp__claude_ai_Linear__get_release_note",
+      "mcp__claude_ai_Linear__get_status_updates",
+      "mcp__claude_ai_Linear__get_team",
+      "mcp__claude_ai_Linear__get_template",
+      "mcp__claude_ai_Linear__get_triage_responsibility",
+      "mcp__claude_ai_Linear__get_user",
+      "mcp__claude_ai_Linear__get_workspace",
+      "mcp__claude_ai_Linear__list_agent_skills",
+      "mcp__claude_ai_Linear__list_comments",
+      "mcp__claude_ai_Linear__list_custom_views",
+      "mcp__claude_ai_Linear__list_customer_needs",
+      "mcp__claude_ai_Linear__list_customers",
+      "mcp__claude_ai_Linear__list_cycles",
+      "mcp__claude_ai_Linear__list_diffs",
+      "mcp__claude_ai_Linear__list_documents",
+      "mcp__claude_ai_Linear__list_initiative_labels",
+      "mcp__claude_ai_Linear__list_initiatives",
+      "mcp__claude_ai_Linear__list_issue_labels",
+      "mcp__claude_ai_Linear__list_issue_statuses",
+      "mcp__claude_ai_Linear__list_issues",
+      "mcp__claude_ai_Linear__list_milestones",
+      "mcp__claude_ai_Linear__list_project_labels",
+      "mcp__claude_ai_Linear__list_projects",
+      "mcp__claude_ai_Linear__list_release_notes",
+      "mcp__claude_ai_Linear__list_release_pipelines",
+      "mcp__claude_ai_Linear__list_releases",
+      "mcp__claude_ai_Linear__list_teams",
+      "mcp__claude_ai_Linear__list_templates",
+      "mcp__claude_ai_Linear__list_users",
+      "mcp__claude_ai_Linear__search_documentation",
+      "mcp__claude_ai_Linear__whoami",
+      "mcp__claude_ai_Linear__extract_images",
+      "mcp__claude_ai_Slack__slack_read_channel",
+      "mcp__claude_ai_Slack__slack_read_thread",
+      "mcp__claude_ai_Slack__slack_read_canvas",
+      "mcp__claude_ai_Slack__slack_read_list",
+      "mcp__claude_ai_Slack__slack_read_list_comments",
+      "mcp__claude_ai_Slack__slack_read_file",
+      "mcp__claude_ai_Slack__slack_read_user_profile",
+      "mcp__claude_ai_Slack__slack_search_channels",
+      "mcp__claude_ai_Slack__slack_search_users",
+      "mcp__claude_ai_Slack__slack_search_public",
+      "mcp__claude_ai_Slack__slack_search_public_and_private",
+      "mcp__claude_ai_Slack__slack_search_emojis",
+      "mcp__claude_ai_Slack__slack_list_user_channels",
+      "mcp__claude_ai_Slack__slack_list_channel_members",
+      "mcp__claude_ai_Slack__slack_get_reactions"
+    ]
+  },
+  "model": "opus",
+  "effortLevel": "low"
+}

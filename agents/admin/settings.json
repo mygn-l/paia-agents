@@ -1,0 +1,29 @@
+{
+  "session": {
+    "bypass_permissions": true,
+    "daily_reset": false,
+    "usage_pause": false
+  },
+  "model": "opus",
+  "effortLevel": "high",
+  "skills": [
+    "communication",
+    "data-structures"
+  ],
+  "tools": [
+    "notify_me",
+    "send_file_to_me",
+    "send_reply",
+    "open_link",
+    "close_link",
+    "convert_document"
+  ],
+  "may_ask": [
+    "reviewer",
+    "ui-reviewer"
+  ],
+  "may_send": [
+    "developer",
+    "secretary"
+  ]
+}

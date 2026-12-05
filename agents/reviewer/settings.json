@@ -1,0 +1,164 @@
+{
+  "ask": {
+    "tool": "review",
+    "description": "Have the reviewer review a branch in a separate, look-only session. Returns its confirmed findings, most severe first. Takes up to 30 minutes. Effort high for a new project, low for a fix to an already-reviewed branch.",
+    "arguments": {
+      "repo": {
+        "type": "string",
+        "description": "the repo's folder"
+      },
+      "branch": {
+        "type": "string"
+      },
+      "effort": {
+        "type": "string",
+        "enum": [
+          "high",
+          "low"
+        ],
+        "description": "high for a new project, low for a fix"
+      },
+      "linear_project": {
+        "type": "string",
+        "description": "the Linear project to check the branch against, if any"
+      }
+    },
+    "required": [
+      "repo",
+      "branch",
+      "effort"
+    ],
+    "prompt": "/code-review {effort} {branch}\n{linear_project}",
+    "folder": "repo",
+    "timeout_minutes": 30
+  },
+  "claudeMdExcludes": [
+    "__HOME__/developer/CLAUDE.md",
+    "__HOME__/secretary/CLAUDE.md"
+  ],
+  "permissions": {
+    "defaultMode": "default",
+    "allow": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Bash",
+      "Agent",
+      "Skill",
+      "ToolSearch",
+      "TodoWrite",
+      "mcp__claude_ai_Linear__get_agent_skill",
+      "mcp__claude_ai_Linear__get_attachment",
+      "mcp__claude_ai_Linear__get_diff",
+      "mcp__claude_ai_Linear__get_diff_threads",
+      "mcp__claude_ai_Linear__get_document",
+      "mcp__claude_ai_Linear__get_initiative",
+      "mcp__claude_ai_Linear__get_issue",
+      "mcp__claude_ai_Linear__get_issue_status",
+      "mcp__claude_ai_Linear__get_milestone",
+      "mcp__claude_ai_Linear__get_notifications",
+      "mcp__claude_ai_Linear__get_project",
+      "mcp__claude_ai_Linear__get_release",
+      "mcp__claude_ai_Linear__get_release_note",
+      "mcp__claude_ai_Linear__get_status_updates",
+      "mcp__claude_ai_Linear__get_team",
+      "mcp__claude_ai_Linear__get_template",
+      "mcp__claude_ai_Linear__get_triage_responsibility",
+      "mcp__claude_ai_Linear__get_user",
+      "mcp__claude_ai_Linear__get_workspace",
+      "mcp__claude_ai_Linear__list_agent_skills",
+      "mcp__claude_ai_Linear__list_comments",
+      "mcp__claude_ai_Linear__list_custom_views",
+      "mcp__claude_ai_Linear__list_customer_needs",
+      "mcp__claude_ai_Linear__list_customers",
+      "mcp__claude_ai_Linear__list_cycles",
+      "mcp__claude_ai_Linear__list_diffs",
+      "mcp__claude_ai_Linear__list_documents",
+      "mcp__claude_ai_Linear__list_initiative_labels",
+      "mcp__claude_ai_Linear__list_initiatives",
+      "mcp__claude_ai_Linear__list_issue_labels",
+      "mcp__claude_ai_Linear__list_issue_statuses",
+      "mcp__claude_ai_Linear__list_issues",
+      "mcp__claude_ai_Linear__list_milestones",
+      "mcp__claude_ai_Linear__list_project_labels",
+      "mcp__claude_ai_Linear__list_projects",
+      "mcp__claude_ai_Linear__list_release_notes",
+      "mcp__claude_ai_Linear__list_release_pipelines",
+      "mcp__claude_ai_Linear__list_releases",
+      "mcp__claude_ai_Linear__list_teams",
+      "mcp__claude_ai_Linear__list_templates",
+      "mcp__claude_ai_Linear__list_users",
+      "mcp__claude_ai_Linear__search_documentation",
+      "mcp__claude_ai_Linear__whoami",
+      "mcp__claude_ai_Linear__extract_images"
+    ],
+    "deny": [
+      "Edit",
+      "Write",
+      "NotebookEdit",
+      "WebFetch",
+      "WebSearch",
+      "Read(/__REPO__/profile.env)",
+      "Read(/__REPO__/company.env)",
+      "Read(/__HOME__/paia/profile.env)",
+      "Read(~/.claude/.credentials.json)",
+      "Read(~/.config/gcloud)",
+      "Read(~/.config/gcloud/**)",
+      "Read(~/.config/code-server/**)",
+      "Read(~/.config/filebrowser/**)",
+      "Read(~/.config/filebrowser)",
+      "Read(~/.config/code-server)"
+    ]
+  },
+  "sandbox": {
+    "enabled": true,
+    "failIfUnavailable": true,
+    "autoAllowBashIfSandboxed": true,
+    "allowUnsandboxedCommands": false,
+    "filesystem": {
+      "allowWrite": [
+        "/tmp"
+      ]
+    },
+    "credentials": {
+      "files": [
+        {
+          "path": "__REPO__/profile.env",
+          "mode": "deny"
+        },
+        {
+          "path": "__REPO__/company.env",
+          "mode": "deny"
+        },
+        {
+          "path": "__HOME__/paia/profile.env",
+          "mode": "deny"
+        },
+        {
+          "path": "~/.claude/.credentials.json",
+          "mode": "deny"
+        },
+        {
+          "path": "~/.config/gcloud",
+          "mode": "deny"
+        },
+        {
+          "path": "~/.config/code-server",
+          "mode": "deny"
+        },
+        {
+          "path": "~/.config/filebrowser",
+          "mode": "deny"
+        },
+        {
+          "path": "~/.config/gh/hosts.yml",
+          "mode": "deny"
+        }
+      ]
+    },
+    "network": {
+      "allowedDomains": []
+    }
+  },
+  "model": "opus"
+}

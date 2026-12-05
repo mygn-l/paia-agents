@@ -1,0 +1,32 @@
+{
+  "ask": {
+    "tool": "ask_repo_advisor",
+    "description": "Ask the repo-advisor when you're stuck or unsure: one idea, from the repo's files only.",
+    "arguments": {
+      "question": {
+        "type": "string",
+        "description": "the question you're stuck on, with what it needs to be understood"
+      },
+      "repo": {
+        "type": "string",
+        "description": "the repo's folder"
+      }
+    },
+    "required": [
+      "question",
+      "repo"
+    ],
+    "prompt": "{question}",
+    "folder": "repo",
+    "builtin_tools": "Read,Glob,Grep"
+  },
+  "permissions": {
+    "allow": [
+      "Read",
+      "Glob",
+      "Grep"
+    ]
+  },
+  "model": "opus",
+  "effortLevel": "low"
+}

@@ -1,0 +1,25 @@
+{
+  "ask": {
+    "tool": "ask_web_advisor",
+    "description": "Ask the web-advisor when you're stuck or unsure: one idea, from web search only.",
+    "arguments": {
+      "question": {
+        "type": "string",
+        "description": "the question you're stuck on, with what it needs to be understood"
+      }
+    },
+    "required": [
+      "question"
+    ],
+    "prompt": "{question}",
+    "builtin_tools": "WebSearch,WebFetch"
+  },
+  "permissions": {
+    "allow": [
+      "WebSearch",
+      "WebFetch"
+    ]
+  },
+  "model": "opus",
+  "effortLevel": "low"
+}

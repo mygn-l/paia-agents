@@ -1,0 +1,68 @@
+{
+  "ask": {
+    "tool": "ui_review",
+    "description": "Have the UI reviewer click around a running site on this machine (or one shared from your sandbox with share_site.py) and report what's wrong. It never sees code. Takes up to 30 minutes.",
+    "arguments": {
+      "url": {
+        "type": "string",
+        "description": "http://localhost:<port>/..."
+      },
+      "task": {
+        "type": "string",
+        "description": "what to check"
+      }
+    },
+    "required": [
+      "url",
+      "task"
+    ],
+    "prompt": "{url}\n{task}",
+    "browse": "url",
+    "timeout_minutes": 30
+  },
+  "model": "opus",
+  "effortLevel": "low",
+  "permissions": {
+    "defaultMode": "dontAsk",
+    "allow": [
+      "mcp__chrome__browser_navigate",
+      "mcp__chrome__browser_navigate_back",
+      "mcp__chrome__browser_snapshot",
+      "mcp__chrome__browser_take_screenshot",
+      "mcp__chrome__browser_click",
+      "mcp__chrome__browser_hover",
+      "mcp__chrome__browser_drag",
+      "mcp__chrome__browser_drop",
+      "mcp__chrome__browser_type",
+      "mcp__chrome__browser_press_key",
+      "mcp__chrome__browser_fill_form",
+      "mcp__chrome__browser_select_option",
+      "mcp__chrome__browser_handle_dialog",
+      "mcp__chrome__browser_find",
+      "mcp__chrome__browser_wait_for",
+      "mcp__chrome__browser_resize",
+      "mcp__chrome__browser_emulate_media",
+      "mcp__chrome__browser_tabs",
+      "mcp__chrome__browser_close"
+    ],
+    "deny": [
+      "mcp__chrome__browser_evaluate",
+      "mcp__chrome__browser_run_code_unsafe",
+      "mcp__chrome__browser_console_messages",
+      "mcp__chrome__browser_network_requests",
+      "mcp__chrome__browser_network_request",
+      "mcp__chrome__browser_file_upload",
+      "Read",
+      "Glob",
+      "Grep",
+      "Bash",
+      "Edit",
+      "Write",
+      "NotebookEdit",
+      "WebFetch",
+      "WebSearch",
+      "Agent",
+      "Skill"
+    ]
+  }
+}
