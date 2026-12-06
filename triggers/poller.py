@@ -1,25 +1,38 @@
 """An agent's poller, run by the agent's own service (agents/run.py): it runs each check the agent needs (Slack, email,
-GitHub, from its settings' "receives") on its own timer, and messages the agent each finished burst of activity. A
-place's burst is finished once it has been quiet for that source's quiet time (see source_queues.py)."""
+GitHub, from its settings' "receives") on its own timer, and messages the agent each finished burst of activity.
+Each check puts a pointer to each new thing in the agent's source queue for it, under its place (a Slack conversation,
+a PR, an email thread). A place's burst is finished once it has been quiet for that source's quiet time. Pointers only:
+the agent reads the content itself (an email's is saved on this machine for it)."""
 import threading
 import time
 
-import paths
-import json_files
-import log
-import config_helper
-import email_check
-import github_check
-import messages
-import slack_check
-import source_queues
+from general import paths
+from general import json_files
+from general import log
+from general import config_helper
+from triggers import email_check
+from triggers import github_check
+from general import messages
+from triggers import slack_check
 
-SOURCES = {"slack": slack_check, "github": github_check, "email": email_check}  # each has poll(state, agent), INTERVAL, QUIET, STATE_KEYS
+SOURCES = {"slack": slack_check, "github": github_check, "email": email_check}  # each has poll(state, agent, add), INTERVAL, QUIET, STATE_KEYS
+SOURCE_QUEUES = paths.STATE / "source-queues"  # <agent>/slack.json, <agent>/github.json, <agent>/email.json
 state_lock = threading.Lock()
 
 
 def state_file(agent):
     return paths.STATE / f"{agent}-poller.json"
+
+
+def queue_file(agent, source):
+    return SOURCE_QUEUES / agent / f"{source}.json"
+
+
+def add_pointer(agent, source, place, pointer):
+    """Put a pointer ({"ts": seconds, ...}) into the agent's `source` queue, under `place`."""
+    queue = json_files.read(queue_file(agent, source), {})
+    queue.setdefault(place, []).append(pointer)
+    json_files.write(queue_file(agent, source), queue)
 
 
 def checks(agent):
@@ -46,7 +59,7 @@ def split_bursts(pointers, quiet, now):
 
 def move_finished_bursts(agent, source, now):
     """Message the agent every finished burst of its `source` queue. Returns how many."""
-    queue = json_files.read(source_queues.queue_file(agent, source), {})
+    queue = json_files.read(queue_file(agent, source), {})
     moved, waiting = 0, {}
     for place, pointers in queue.items():
         finished, rest = split_bursts(pointers, SOURCES[source].QUIET, now)
@@ -55,7 +68,7 @@ def move_finished_bursts(agent, source, now):
             moved += 1
         if rest:
             waiting[place] = rest
-    json_files.write(source_queues.queue_file(agent, source), waiting)
+    json_files.write(queue_file(agent, source), waiting)
     return moved
 
 
@@ -67,7 +80,7 @@ def tick(agent, source):
         saved = json_files.read(state_file(agent), {})
     mine = {k: saved[k] for k in keys if k in saved}
     try:
-        SOURCES[source].poll(mine, agent)
+        SOURCES[source].poll(mine, agent, lambda place, pointer: add_pointer(agent, source, place, pointer))
     except Exception as e:  # handled here: the next check tries again
         log.say(f"{agent} poller ({source}) check didn't finish, the next one tries again:", f"{type(e).__name__}: {e}")
     with state_lock:

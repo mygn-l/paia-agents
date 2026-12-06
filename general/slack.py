@@ -4,7 +4,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-import env_files
+from general import env_files
 
 PREFIX = "Claude: "  # starts every message the system sends, so it's clear it isn't the user's
 TIMEOUT = 30

@@ -7,7 +7,6 @@ import re
 import subprocess
 import time
 
-import source_queues
 
 INTERVAL = 60  # seconds between checks
 QUIET = 120  # seconds of quiet that finish a burst
@@ -99,7 +98,7 @@ def poll_pr(url, repo, seen, record_only):
     return [] if record_only else found
 
 
-def poll(state, agent):
+def poll(state, agent, add):
     """First run only records what already exists, so old activity isn't replayed."""
     st = state.setdefault("github", {"prs": {}, "review_requests": None})
     record_only = not state.get("github_started")
@@ -110,7 +109,7 @@ def poll(state, agent):
         open_now.add(url)
         seen = st["prs"].setdefault(url, {"reviews": [], "comments": [], "failed": [], "merge": None})
         for pointer in poll_pr(url, pr["repository"]["nameWithOwner"], seen, record_only):
-            source_queues.add_pointer(agent, "github", url, pointer)
+            add(url, pointer)
     for url in list(st["prs"]):  # merged or closed: stop tracking
         if url not in open_now:
             del st["prs"][url]
@@ -119,6 +118,6 @@ def poll(state, agent):
                                     "--limit", LIMIT, "--json", "url") or []]  # 3. review requests
     if st["review_requests"] is not None and not record_only:
         for url in sorted(set(asked) - set(st["review_requests"])):
-            source_queues.add_pointer(agent, "github", url, {"ts": time.time(), "kind": "review request", "link": url})
+            add(url, {"ts": time.time(), "kind": "review request", "link": url})
     st["review_requests"] = sorted(asked)
     state["github_started"] = True

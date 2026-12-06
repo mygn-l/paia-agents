@@ -1,5 +1,0 @@
-{
-  "env": {
-    "CHROME_PATH": "__REPO__/skills/chrome/chrome.sh"
-  }
-}

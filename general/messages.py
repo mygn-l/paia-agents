@@ -6,9 +6,9 @@ import json
 import time
 import uuid
 
-import paths
-import json_files
-import source_queues
+from general import paths
+from general import json_files
+from general import mail
 
 
 def queue(agent):
@@ -39,9 +39,30 @@ def oldest(agent):
     return (files[0], json.loads(files[0].read_text())) if files else None
 
 
+def pointer_lines(source, pointers):
+    """An item's pointers as lines for the agent: links (or email files), nothing else."""
+    lines = []
+    for p in pointers:
+        if source == "email":
+            lines.append(f"email {p['id']}: {mail.EMAILS_LIST / (p['id'] + '.txt')}")
+        elif source == "github":
+            lines.append(f"{p['kind']}: {p['link']}")
+        else:
+            lines.append(p["link"])
+    return lines
+
+
+JOB_HEADERS = {  # what a job is, by its source, with {place} filled in
+    "slack": "New activity in one of the user's Slack conversations ({place}): read it with Slack's read tools.",
+    "github": "New GitHub activity on {place}:",
+    "email": "New emails in one thread of the user's inbox, saved on this machine: read their files.",
+    "forwarded": "Forwarded to you: {place}",
+}
+
+
 def text(name, message):
-    """What the agent is given: the task, or the job's pointers, nothing else."""
+    """What the agent is given: the task, or what the job is and its pointers, nothing else."""
     if "source" in message:
-        return "\n".join([f"[item {name}] {message['source']}, {message['place']}",
-                          *source_queues.pointer_lines(message["source"], message["pointers"])])
+        return "\n".join([f"[item {name}] " + JOB_HEADERS[message["source"]].format(place=message["place"]),
+                          *pointer_lines(message["source"], message["pointers"])])
     return "\n".join(line for line in (f"[item {name}] {message['name']}", message["task"]) if line)

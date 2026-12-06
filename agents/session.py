@@ -19,13 +19,13 @@ import time
 import uuid
 from datetime import datetime, timedelta
 
-import paths
-import clock
-import config_helper
-import json_files
-import log
-import messages
-import usage_guard
+from general import paths
+from general import clock
+from general import config_helper
+from general import json_files
+from general import log
+from general import messages
+from system import usage_guard
 
 COMPACT_AFTER = 2 * 60 * 60  # quiet seconds after the last item before compacting
 RESET_HOUR = 3
@@ -36,7 +36,7 @@ REMOTE_CHECK = 300  # seconds between checks that Remote Control is still connec
 REMOTE_GRACE = 120  # seconds a new session gets to connect Remote Control before it counts as dropped
 CLAUDE_SESSIONS = paths.HOME / ".claude" / "sessions"  # Claude Code's state file for each running session, by process id
 IDLE = "idle"
-CONTINUE = "continue"  # after the usage limit, see "System" in the agents' instructions
+CONTINUE = "Claude's usage limit stopped you in the middle of your last item, and it has reset: carry on with that item where you left off."
 
 
 def tmux(a, *args, check=True, stdin=None):

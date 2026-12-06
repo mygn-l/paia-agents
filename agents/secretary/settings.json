@@ -2,32 +2,84 @@
   "receives": [
     "slack",
     "email",
-    "messages"
+    "messages",
+    "catch-up",
+    "silence"
   ],
-  "skills": [
+  "instructions": [
     "communication",
-    "email",
     "linear",
     "personal-computer",
-    "internships",
-    "workouts",
-    "slack",
     "working-standards"
   ],
-  "tasks": [
-    "news",
-    "weather",
-    "stocks",
-    "silence",
-    "catch-up",
-    "end-of-day"
-  ],
+  "sites": {
+    "internships": {
+      "folder": "paia-internships",
+      "url": "http://127.0.0.1:4321"
+    },
+    "workouts": {
+      "folder": "paia-workouts",
+      "url": "http://127.0.0.1:4322"
+    }
+  },
+  "tasks": {
+    "news": {
+      "time": {
+        "profile": "WORK_START",
+        "minutes_after": 60
+      },
+      "prompt": [
+        "Read today's top headlines from these feeds with web fetch, then message __NAME__ the top two headlines from each site, grouped by site, without links. When picking the two, prefer math and science stories over the rest:",
+        "- Reuters (through Google News): https://news.google.com/rss/search?q=when:1d+site:reuters.com&hl=en-US&gl=US&ceid=US:en",
+        "- BBC: https://feeds.bbci.co.uk/news/rss.xml",
+        "- Nature: https://www.nature.com/nature.rss",
+        "- Science: https://www.science.org/rss/news_current.xml",
+        "- Scientific American: https://www.scientificamerican.com/platform/syndication/rss/",
+        "- Quanta Magazine: https://www.quantamagazine.org/feed/",
+        "- CBC: https://www.cbc.ca/webfeed/rss/rss-topstories",
+        "- The Globe and Mail: https://www.theglobeandmail.com/arc/outboundfeeds/rss/category/canada/"
+      ]
+    },
+    "weather": {
+      "time": {
+        "profile": "WORK_START",
+        "minutes_after": 60
+      },
+      "prompt": [
+        "Message __NAME__ the weather in __CITY__, from Open-Meteo with web fetch: find the city at https://geocoding-api.open-meteo.com/v1/search?name=__CITY__&count=1, then its forecast at https://api.open-meteo.com/v1/forecast?latitude=<its latitude>&longitude=<its longitude>&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum&timezone=auto&forecast_days=16. Give the sky, the high and low in °C, and any rain or snow, in a few words each for:",
+        "- today",
+        "- tomorrow",
+        "- the rest of this week, to Sunday",
+        "- next week, Monday to Sunday"
+      ]
+    },
+    "stocks": {
+      "time": {
+        "profile": "WORK_START",
+        "minutes_after": 60
+      },
+      "prompt": [
+        "Message __NAME__ how his stocks (__STOCKS__) did on their last full trading day, from Yahoo Finance with web fetch: https://query1.finance.yahoo.com/v8/finance/chart/<ticker>?range=10d&interval=1d for each. Give each one's close and its change from the close before, in one short line each."
+      ]
+    },
+    "end-of-day": {
+      "time": {
+        "profile": "WORK_END",
+        "minutes_before": 15
+      },
+      "prompt": [
+        "__NAME__'s workday ends in 15 minutes. Send him one message on Slack summarizing his day, most important first, in a few lines:",
+        "- What the developer did today, and where each piece of work stands: look with the `developer_activity` tool, with 100 steps.",
+        "- What's still waiting on __NAME__: approvals and questions the agents sent him today that he hasn't answered.",
+        "- Anything from today's Slack and email that still needs him."
+      ]
+    }
+  },
   "tools": [
     "notify_me",
     "send_file_to_me",
     "send_reply",
-    "open_link",
-    "close_link",
+    "links",
     "convert_document",
     "developer_activity"
   ],
@@ -126,7 +178,9 @@
       "mcp__claude_ai_Google_Drive__list_shared_drives",
       "mcp__claude_ai_Google_Drive__get_shared_drive_metadata",
       "mcp__claude_ai_Google_Docs__read_doc",
-      "mcp__agents"
+      "mcp__agents",
+      "mcp__internships",
+      "mcp__workouts"
     ],
     "deny": [
       "Read(/__REPO__/profile.env)",
@@ -167,7 +221,7 @@
   },
   "statusLine": {
     "type": "command",
-    "command": "python3 -I __REPO__/usage-guard/record_usage.py"
+    "command": "python3 -E -s __REPO__/main.py status-line"
   },
   "env": {
     "MCP_TOOL_TIMEOUT": "3600000"

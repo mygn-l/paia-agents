@@ -8,9 +8,8 @@ import time
 from html.parser import HTMLParser
 from pathlib import Path
 
-import json_files
-import mail
-import source_queues
+from general import json_files
+from general import mail
 
 INTERVAL = 30  # seconds between checks
 QUIET = 120  # seconds of quiet that finish a burst
@@ -78,7 +77,7 @@ def save_email(uid, msg):
         "references": str(msg["References"] or "")})
 
 
-def poll(state, agent):
+def poll(state, agent, add):
     """New emails in the inbox, read without marking them read, one pointer each
     under its Gmail thread. First run only records where 'now' is."""
     conn = mail.imap_login()
@@ -95,6 +94,6 @@ def poll(state, agent):
             thread = re.search(rb"X-GM-THRID (\d+)", meta).group(1).decode()
             arrived = time.mktime(imaplib.Internaldate2tuple(meta))
             save_email(uid, email.message_from_bytes(raw, policy=email.policy.default))
-            source_queues.add_pointer(agent, "email", thread, {"ts": arrived, "id": str(uid)})
+            add(thread, {"ts": arrived, "id": str(uid)})
     finally:
         conn.logout()

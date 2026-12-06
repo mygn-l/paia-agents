@@ -1,7 +1,7 @@
 {
   "ask": {
     "tool": "ui_review",
-    "description": "Have the UI reviewer click around a running site on this machine (or one shared from your sandbox with share_site.py) and report what's wrong. It never sees code. Takes up to 30 minutes.",
+    "description": "Have the UI reviewer click around a running site on this machine and report what's wrong. It never sees code. Takes up to 30 minutes. A site in your sandbox must be shared first: start it together with `socat UNIX-LISTEN:$HOME/.agent-state/sites/<port>.sock,fork TCP:127.0.0.1:<port>`, in one background command (each command has its own localhost).",
     "arguments": {
       "url": {
         "type": "string",

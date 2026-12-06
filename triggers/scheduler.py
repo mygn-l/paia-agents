@@ -1,19 +1,21 @@
 """An agent's scheduler, run by the agent's own service (agents/run.py): once a minute, it messages the agent each of
-its scheduled tasks (the tasks its settings list whose task.json has a time of day) when their time comes, once a day,
-and the silence check, if it takes it, once no agent has had an item for 2 hours."""
+its scheduled tasks ("tasks" in its settings, each with a time of day and a prompt) when their time comes, once a day,
+and the silence check, if it receives it ("silence"), once no agent has had an item for 2 hours."""
 import time
 from datetime import datetime
 
-import paths
-import clock
-import json_files
-import log
-import config_helper
-import messages
-import session
+from general import paths
+from general import clock
+from general import json_files
+from general import log
+from general import config_helper
+from general import env_files
+from general import messages
+from agents import session
 
 CHECK_INTERVAL = 60  # seconds between checks
 SILENCE = "silence"  # the silence check's task
+SILENCE_TEXT = "No Slack activity, GitHub events or emails have come in for 2 hours, for you or the developer. Judge whether that's weird, for example on a work day. If it's weird, look for the cause yourself, then message __NAME__ what you found. If it's normal, stop without messaging him."
 SILENCE_AFTER = 2 * 60 * 60  # seconds without any item for any agent before the silence check
 
 
@@ -29,17 +31,15 @@ def check(agent):
     now = datetime.now(clock.timezone())
     today, time_now = now.date().isoformat(), now.strftime("%H:%M")
     state = json_files.read(state_file(agent), {})
-    for task in config_helper.tasks_of(agent):
-        time_of_day = config_helper.task_time(task)
-        if time_of_day is None:
-            continue
+    for task, spec in config_helper.tasks_of(agent).items():
+        time_of_day = config_helper.task_time(spec)
         if task not in state:
             state[task] = today if time_now >= time_of_day else None
         elif state[task] != today and time_now >= time_of_day:
-            messages.task(agent, task)
+            messages.task(agent, task, config_helper.task_prompt(spec))
             state[task] = today
             log.say("scheduled task given:", agent, task)
-    if SILENCE in config_helper.tasks_of(agent):
+    if SILENCE in config_helper.agent_settings(agent).get("receives", []):
         check_silence(agent, state)
     json_files.write(state_file(agent), state)
 
@@ -59,7 +59,7 @@ def check_silence(agent, state):
     own = sessions[agent]
     if not (own.get("compacted") or not own.get("last_item")) or messages.oldest(agent):
         return
-    messages.task(agent, SILENCE)
+    messages.task(agent, SILENCE, env_files.render(SILENCE_TEXT))
     state[SILENCE] = time.time()
     log.say("scheduled task given:", agent, SILENCE)
 

@@ -1,75 +1,45 @@
-"""Prepares an agent right before it starts, from its folder (agents/<agent>), so a change to an agent or a
-skill takes effect the next time the agent starts. Each agent's launch code calls it: run.py for the
+"""Prepares an agent right before it starts, from its folder (agents/<agent>), so a change to an agent or its
+shared instructions takes effect the next time the agent starts. Each agent's launch code calls it: run.py for the
 always-running agents, asking.py for the on-demand ones. It writes:
 - its settings for Claude (paths.STATE/<agent>-settings.json), if it's started with them: its own (they say
-  everything about it), then those of the skills it takes, with the company sites its settings name;
+  everything about it), with the company sites its settings name;
 - its instructions (CLAUDE.md in its work folder), if it has a work folder: its instructions.md, then those of
-  each skill its settings list ("skills"), in order;
+  each of the shared instructions its settings list ("instructions"), in order;
 - its work folder marked as trusted;
 - its connection to the MCP server (paths.STATE/<agent>-mcp.json)."""
 import json
 import os
 import re
 
-import paths
-import env_files
-import json_files
-import config_helper
-import server
+from general import paths
+from general import env_files
+from general import json_files
+from general import config_helper
 
-FILLED = paths.HOME / ".claude" / "agent-skills"  # where the skills' instructions go, with the profile filled in
-NOT_FOR_CLAUDE = ("session", "ask", "skills", "tasks", "receives", "company_sites", "tools", "may_ask", "may_send")  # the wiring
+FILLED = paths.HOME / ".claude" / "agent-instructions"  # where the shared instructions go, with the profile filled in
+NOT_FOR_CLAUDE = ("session", "ask", "instructions", "sites", "tasks", "receives", "company_sites", "tools", "may_ask", "may_send")  # the wiring
+TOOL_TIMEOUT_MS = 60 * 60 * 1000  # how long Claude waits on an MCP tool: a review takes up to 30 minutes
 CLAUDE_STATE = paths.HOME / ".claude.json"  # Claude's own state: which folders are trusted
 
 
-def render(text):
-    """The text with every __NAME__-style placeholder filled in: the profile's values (__NAME__, __EMAIL__, ...),
-    the repo's folder (__REPO__) and the home folder (__HOME__). Raises on one it doesn't know."""
-    values = {**env_files.profile(), "REPO": str(paths.REPO), "HOME": str(paths.HOME)}
-
-    def fill(match):
-        if match.group(1) not in values:
-            raise KeyError(f"unknown placeholder {match.group(0)}")
-        return values[match.group(1)]
-    return re.sub(r"__([A-Z][A-Z_]*[A-Z])__", fill, text)
-
-
-def merge(base, more):
-    """Join two settings: lists are joined (nothing repeated); objects are merged key by key."""
-    if isinstance(base, dict) and isinstance(more, dict):
-        return {**base, **{k: merge(base[k], v) if k in base else v for k, v in more.items()}}
-    if isinstance(base, list) and isinstance(more, list):
-        return base + [x for x in more if x not in base]
-    return more
-
-
 def assemble(own):
-    """(the agent's final settings for Claude, the skills it takes): its own, and those of each
-    skill it takes, without the wiring (NOT_FOR_CLAUDE: it's for the system), and without a skill's tools."""
-    taken = config_helper.taken(own)
-    unknown = [p for p in taken if not (paths.SKILLS / p / "instructions.md").exists()]
-    if unknown:
-        raise SystemExit(f"no such skill: {', '.join(unknown)} (skills are the folders in {paths.SKILLS})")
-    settings = {k: v for k, v in own.items() if k not in NOT_FOR_CLAUDE}
-    for skill in taken:
-        path = paths.SKILLS / skill / "settings.json"
-        if path.exists():
-            settings = merge(settings, {k: v for k, v in json.loads(render(path.read_text())).items() if k not in ("tools", "mcp", "site")})
-    return settings, taken
+    """(the agent's final settings for Claude, the shared instructions it takes): its own, without the wiring
+    (NOT_FOR_CLAUDE: it's for the system)."""
+    return {k: v for k, v in own.items() if k not in NOT_FOR_CLAUDE}, config_helper.shared_instructions(own)
 
 
 def own_settings(agent):
     path = paths.AGENTS / agent / "settings.json"
-    return json.loads(render(path.read_text())) if path.exists() else {}
+    return json.loads(env_files.render(path.read_text())) if path.exists() else {}
 
 
 def instructions(agent, taken):
-    """Its instructions.md, then a line importing each skill's instructions (written, filled in, to FILLED)."""
-    lines = [render((paths.AGENTS / agent / "instructions.md").read_text()).rstrip("\n")]
-    for skill in taken:
-        source, target = paths.SKILLS / skill / "instructions.md", FILLED / f"{skill}.md"
+    """Its instructions.md, then a line importing each of the shared instructions it takes (written, filled in, to FILLED)."""
+    lines = [env_files.render((paths.AGENTS / agent / "instructions.md").read_text()).rstrip("\n")]
+    for name in taken:
+        source, target = paths.INSTRUCTIONS / f"{name}.md", FILLED / f"{name}.md"
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(render(source.read_text()))
+        target.write_text(env_files.render(source.read_text()))
         lines.append(f"@{target}")
     return "\n".join(lines).lstrip("\n") + "\n"
 
@@ -126,12 +96,12 @@ def prepare(agent, workdir=None, claude_settings=True, domains_keys=()):
         for old in (workdir / ".claude" / "agents").glob("*-advisor.md"):  # advisors were once copied here as subagents
             old.unlink()
         trust(workdir)
-    connection = server.connection(agent)
-    for skill in taken:
-        connection["mcpServers"].update(config_helper.skill_settings(skill).get("mcp", {}))
-        if site := config_helper.site(skill):
-            connection["mcpServers"][skill] = {"type": "http", "url": site["url"] + "/mcp",
-                                                "headers": {"Authorization": env_files.site_login(config_helper.site_env(site))}}
+    connection = {"mcpServers": {paths.MCP_NAME: {"type": "http", "url": f"http://127.0.0.1:{paths.MCP_PORT}/{agent}",
+                                                 "timeout": TOOL_TIMEOUT_MS}}}
+    for name, site in own.get("sites", {}).items():
+        if config_helper.site_env(site).exists():  # only once the website is installed
+            connection["mcpServers"][name] = {"type": "http", "url": site["url"] + "/mcp",
+                                               "headers": {"Authorization": env_files.site_login(config_helper.site_env(site))}}
     json_files.write(paths.STATE / f"{agent}-mcp.json", connection)
 
 

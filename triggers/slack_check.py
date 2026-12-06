@@ -1,16 +1,16 @@
 """The Slack check, for an agent that receives Slack activity ("slack") or the user's messages ("messages"): every new
 message in the user's conversations becomes a pointer in the agent's Slack source queue, and a message the user sends
 the Slack app's DM goes straight to the agent. After the agent was off or couldn't reach Slack (no good check for
-CATCH_UP_AFTER), the Slack activity it missed goes to it as one catch-up task, if it takes that task, instead of one
+CATCH_UP_AFTER), the Slack activity it missed goes to it as one catch-up task, if it receives it ("catch-up"), instead of one
 task per burst."""
 import time
 from datetime import datetime
 
-import clock
-import config_helper
-import messages
-import slack
-import source_queues
+from general import clock
+from general import config_helper
+from general import env_files
+from general import messages
+from general import slack
 
 INTERVAL = 10  # seconds between checks
 QUIET = 10  # seconds of quiet that finish a burst
@@ -18,7 +18,10 @@ STATE_KEYS = ("slack_since", "slack_checked")  # the poller state this check own
 CONVERSATIONS_REFRESH = 300  # seconds the user's list of Slack conversations is remembered
 UNKNOWN_CONVERSATION_REFRESH = 30  # least seconds between list refreshes forced by a message from a conversation not in it
 CATCH_UP_AFTER = 60 * 60  # seconds without a good Slack check after which missed activity is one catch-up task
-CATCH_UP = "catch-up"  # the catch-up task (skills/catch-up), for the agents that take it
+CATCH_UP = "catch-up"  # the catch-up task, for the agents that receive it
+CATCH_UP_TEXT = ("Slack couldn't be checked from {since} until now. The activity missed in __NAME__'s conversations, one line per conversation:\n"
+                 "{conversations}\n"
+                 "Read it all, then send __NAME__ one message on Slack: what needs him first, then anything else worth knowing, in a few lines. Leave out what's already handled or doesn't concern him. If some of it needs the code, forward it to the developer as one item.")
 PAGE_SIZE = 10
 
 
@@ -75,15 +78,15 @@ def new_messages(since):
 def catch_up_text(checked, missed):
     """The catch-up task: when Slack was last checked, then per conversation how many
     messages it missed and a link to the first."""
-    off = datetime.fromtimestamp(checked, clock.timezone()).strftime("%Y-%m-%d %H:%M %Z")
-    lines = [off]
+    since = datetime.fromtimestamp(checked, clock.timezone()).strftime("%Y-%m-%d %H:%M %Z")
+    lines = []
     for pointers in missed.values():
         first = min(pointers, key=lambda p: p["ts"])
-        lines.append(f"{len(pointers)} {first['link']}")
-    return "\n".join(lines)
+        lines.append(f"- {len(pointers)} message{'s' if len(pointers) > 1 else ''}, from {first['link']}")
+    return env_files.render(CATCH_UP_TEXT).format(since=since, conversations="\n".join(lines))
 
 
-def poll(state, agent):
+def poll(state, agent, add):
     """First run only records where 'now' is, so old messages aren't replayed. After
     CATCH_UP_AFTER without a check, the missed activity becomes one catch-up task."""
     now = time.time()
@@ -104,14 +107,14 @@ def poll(state, agent):
         pointer = {"ts": float(m["ts"]), "link": m["permalink"]}
         if channel == agent_dm:
             if m.get("user") == me and "messages" in receives:  # only the user's; the system's own (even a long one Slack split) never come back
-                messages.task(agent, "message from the user", pointer["link"])  # no burst: right away
+                messages.task(agent, "message from the user", f"The user messaged you on Slack: {pointer['link']}")  # no burst: right away
         elif "slack" in receives:
             if channel not in mine:
                 mine = remembered_conversations(time.time(), force=True)
             if channel in mine and catching_up:
                 missed.setdefault(channel, []).append(pointer)
             elif channel in mine:
-                source_queues.add_pointer(agent, "slack", channel, pointer)
-    if missed and CATCH_UP in config_helper.tasks_of(agent):
+                add(channel, pointer)
+    if missed and CATCH_UP in receives:
         messages.task(agent, CATCH_UP, catch_up_text(checked, missed))
     state.update({"slack_since": newest, "slack_checked": now})

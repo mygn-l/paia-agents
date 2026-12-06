@@ -4,7 +4,7 @@ sites). The agents can't read either. Read when needed, never on import: a sandb
 import base64
 import re
 
-import paths
+from general import paths
 
 PROFILE = paths.REPO / "profile.env"
 COMPANY = paths.REPO / "company.env"
@@ -33,6 +33,18 @@ def profile():
 def company():
     """The company.env values, by name."""
     return read_env(COMPANY, COMPANY_KEYS)
+
+
+def render(text):
+    """The text with every __NAME__-style placeholder filled in: the profile's values (__NAME__, __EMAIL__, ...),
+    the repo's folder (__REPO__) and the home folder (__HOME__). Raises on one it doesn't know."""
+    values = {**profile(), "REPO": str(paths.REPO), "HOME": str(paths.HOME)}
+
+    def fill(match):
+        if match.group(1) not in values:
+            raise KeyError(f"unknown placeholder {match.group(0)}")
+        return values[match.group(1)]
+    return re.sub(r"__([A-Z][A-Z_]*[A-Z])__", fill, text)
 
 
 def site_login(env):

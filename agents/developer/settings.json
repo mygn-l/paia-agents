@@ -6,26 +6,19 @@
     "ALLOWED_DOMAIN",
     "DEVELOPER_DOMAIN"
   ],
-  "skills": [
+  "instructions": [
     "communication",
     "data-structures",
-    "email",
-    "github",
     "linear",
     "personal-computer",
-    "slack",
-    "working-standards",
-    "coding-standards",
-    "chrome"
+    "working-standards"
   ],
   "tools": [
     "notify_me",
     "send_file_to_me",
     "send_reply",
-    "open_link",
-    "close_link",
-    "convert_document",
-    "check_file_length"
+    "links",
+    "convert_document"
   ],
   "may_ask": [
     "reviewer",
@@ -163,10 +156,11 @@
   },
   "statusLine": {
     "type": "command",
-    "command": "python3 -I __REPO__/usage-guard/record_usage.py"
+    "command": "python3 -E -s __REPO__/main.py status-line"
   },
   "env": {
-    "MCP_TOOL_TIMEOUT": "3600000"
+    "MCP_TOOL_TIMEOUT": "3600000",
+    "CHROME_PATH": "__REPO__/agents/developer/chrome.sh"
   },
   "sandbox": {
     "enabled": true,

@@ -1,6 +1,6 @@
 """The Gmail inbox the agents read and send from, and where its emails are saved for them."""
-import paths
-import env_files
+from general import paths
+from general import env_files
 
 AGENT_HEADER = "X-Agent"  # on every email the agents send
 IMAP_HOST = "imap.gmail.com"

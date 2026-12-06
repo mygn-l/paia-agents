@@ -1,15 +1,14 @@
-"""What the agents' and the skills' own files say, read the same way by everything that needs it: each agent's
+"""What the agents' own files say, read the same way by everything that needs it: each agent's
 triggers and prepare step, and the MCP server. An agent's settings (agents/<agent>/settings.json)
 list what the poller's activity it receives
-("receives": "github", "slack", "email", "messages" from the user), the company sites in its sandbox
-("company_sites"), the skills it takes ("skills"), the tasks it takes ("tasks": each a skill), and what the MCP
-server offers it ("tools", "may_ask", "may_send"). A skill (skills/<skill>) may have settings, with the tools
-it brings ("tools"), and a task.json, with its time of day if it's a task that's scheduled (see task_time)."""
+("receives": "github", "slack", "email", "messages" from the user, and the "catch-up" and "silence" tasks), the company
+sites in its sandbox ("company_sites"), the shared instructions it takes ("instructions": instructions/<name>.md), its
+websites ("sites"), its scheduled tasks ("tasks"), and what the MCP server offers it ("tools", "may_ask", "may_send")."""
 import json
 from datetime import datetime, timedelta
 
-import paths
-import env_files
+from general import paths
+from general import env_files
 
 
 def read(path):
@@ -20,15 +19,18 @@ def agent_settings(agent):
     return read(paths.AGENTS / agent / "settings.json")
 
 
-def site(skill):
-    """The website a skill is for ("site" in its settings): its "folder" in the home folder, where it's installed with
-    its .env, and the "url" it runs at. None for a skill that isn't a website's."""
-    return skill_settings(skill).get("site")
+def shared_instructions(settings):
+    """The shared instructions an agent's settings take. Raises on one that isn't a file in instructions/."""
+    unknown = [s for s in settings.get("instructions", []) if not (paths.INSTRUCTIONS / f"{s}.md").exists()]
+    if unknown:
+        raise SystemExit(f"no such instructions: {', '.join(unknown)} (they are the files in {paths.INSTRUCTIONS})")
+    return settings.get("instructions", [])
 
 
 def sites():
-    """Every skill's website, by skill."""
-    return {p.name: s for p in sorted(paths.SKILLS.iterdir()) if p.is_dir() and (s := site(p.name))}
+    """Every agent's websites, by name: each one's "folder" in the home folder, where it's installed with its .env,
+    and the "url" it runs at."""
+    return {name: s for agent in agents() for name, s in agent_settings(agent).get("sites", {}).items()}
 
 
 def site_env(site):
@@ -36,39 +38,24 @@ def site_env(site):
     return paths.HOME / site["folder"] / ".env"
 
 
-def installed(skill):
-    """A website's skill counts only once that website is installed."""
-    s = site(skill)
-    return not s or site_env(s).exists()
-
-
-def taken(settings):
-    """Every skill an agent's settings take: its skills, then its tasks, each once, without a website's that isn't installed."""
-    return [p for p in dict.fromkeys([*settings.get("skills", []), *settings.get("tasks", [])]) if installed(p)]
-
-
-def skills_of(agent):
-    return taken(agent_settings(agent))
-
-
 def tasks_of(agent):
-    """The tasks `agent` takes."""
-    return agent_settings(agent).get("tasks", [])
+    """The agent's scheduled tasks, by name: each one's "time" (see task_time) and "prompt" (see task_prompt)."""
+    return agent_settings(agent).get("tasks", {})
 
 
-def task_time(skill):
-    """The task's time of day ("HH:MM") if it's scheduled, None if something else hands it out. Its task.json gives
-    it as "HH:MM", or as {"profile": KEY, "minutes_before": N} or {"profile": KEY, "minutes_after": N}: N minutes before
-    or after the time KEY holds in profile.env."""
-    time = read(paths.SKILLS / skill / "task.json").get("time")
+def task_time(task):
+    """The task's time of day ("HH:MM"). It's given as "HH:MM", or as {"profile": KEY, "minutes_before": N} or
+    {"profile": KEY, "minutes_after": N}: N minutes before or after the time KEY holds in profile.env."""
+    time = task["time"]
     if not isinstance(time, dict):
         return time
     at = datetime.strptime(env_files.profile()[time["profile"]], "%H:%M") + timedelta(minutes=time.get("minutes_after", 0) - time.get("minutes_before", 0))
     return at.strftime("%H:%M")
 
 
-def skill_settings(skill):
-    return read(paths.SKILLS / skill / "settings.json")
+def task_prompt(task):
+    """What the agent is given for the task: its "prompt" (a list of lines), with the profile filled in."""
+    return env_files.render("\n".join(task["prompt"]))
 
 
 def agents():

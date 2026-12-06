@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Restarts everything: stop.sh, then start.sh, so the agents start fresh sessions from this repo as it is now
-# (each prepares its latest settings, instructions and skills as it starts). It always restarts, even mid-work.
+# (each prepares its latest settings and instructions as it starts). It always restarts, even mid-work.
 set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")" && pwd)"

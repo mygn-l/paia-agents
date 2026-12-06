@@ -6,7 +6,7 @@
   },
   "model": "opus",
   "effortLevel": "high",
-  "skills": [
+  "instructions": [
     "communication",
     "data-structures"
   ],
@@ -14,8 +14,7 @@
     "notify_me",
     "send_file_to_me",
     "send_reply",
-    "open_link",
-    "close_link",
+    "links",
     "convert_document"
   ],
   "may_ask": [
