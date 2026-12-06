@@ -75,7 +75,7 @@ def run(agent, args):
                                cwd=folder, capture_output=True, text=True, env=env,
                                timeout=ask.get("timeout_minutes", TIMEOUT_MINUTES) * 60)
         finally:
-            if brought:  # socat and its connections: its own process group
+            if brought:
                 os.killpg(brought.pid, signal.SIGTERM)
     if r.returncode != 0:
         raise RuntimeError(f"{agent} failed: {(r.stderr or r.stdout).strip()[-500:]}")

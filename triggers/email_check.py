@@ -86,14 +86,15 @@ def poll(state, agent, add):
         criteria = "ALL" if state.get("email_uid") is None else f"UID {state['email_uid'] + 1}:*"  # '*' always returns the last email, even if not new
         uids = [int(u) for u in conn.uid("search", None, criteria)[1][0].split()]
         last = state.get("email_uid")
-        state["email_uid"] = max(uids, default=last or 0)
         if last is None:
+            state["email_uid"] = max(uids, default=0)
             return
-        for uid in (u for u in uids if u > last):
+        for uid in sorted(u for u in uids if u > last):
             meta, raw = conn.uid("fetch", str(uid), "(X-GM-THRID INTERNALDATE BODY.PEEK[])")[1][0]
             thread = re.search(rb"X-GM-THRID (\d+)", meta).group(1).decode()
             arrived = time.mktime(imaplib.Internaldate2tuple(meta))
             save_email(uid, email.message_from_bytes(raw, policy=email.policy.default))
             add(thread, {"ts": arrived, "id": str(uid)})
+            state["email_uid"] = uid
     finally:
         conn.logout()

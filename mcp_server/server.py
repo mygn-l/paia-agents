@@ -58,7 +58,7 @@ def answer(agent, request):
         return None
     if method == "initialize":
         version = request.get("params", {}).get("protocolVersion", "2025-06-18")
-        result = {"protocolVersion": version, "capabilities": {"tools": {}}, "serverInfo": {"name": NAME, "version": "1"}}
+        result = {"protocolVersion": version, "capabilities": {"tools": {}}, "serverInfo": {"name": paths.MCP_NAME, "version": "1"}}
     elif method == "tools/list":
         result = {"tools": [{k: t[k] for k in ("name", "description", "inputSchema")} for t in tools_for(agent).values()]}
     elif method == "tools/call":

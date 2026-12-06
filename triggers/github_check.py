@@ -2,6 +2,7 @@
 checks, a merge conflict, ready to merge) and new review requests become pointers in the agent's GitHub source
 queue, under the PR."""
 import calendar
+import copy
 import json
 import re
 import subprocess
@@ -58,9 +59,10 @@ def by_someone_else(user):
 
 def poll_pr(url, repo, seen, record_only):
     """New activity on one of the user's open PRs, as pointers. `seen` is this PR's
-    record of what was already found, updated in place."""
+    record of what was already found, updated only once all of it is found, so a check that fails partway loses nothing."""
     num = url.rstrip("/").split("/")[-1]
-    found = []
+    found, done = [], seen
+    seen = copy.deepcopy(done)
 
     for r in gh("api", f"repos/{repo}/pulls/{num}/reviews?per_page=100") or []:  # 1. reviews
         if r["id"] in seen["reviews"] or r.get("state") == "PENDING":
@@ -95,6 +97,7 @@ def poll_pr(url, repo, seen, record_only):
             elif merge in READY and before not in READY:
                 found.append({"ts": time.time(), "kind": "ready to merge", "link": url})
 
+    done.update(seen)
     return [] if record_only else found
 
 

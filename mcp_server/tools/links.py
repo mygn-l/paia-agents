@@ -17,11 +17,11 @@ from general import mail
 from general import slack
 
 TUNNEL = paths.BASE / "tunnel.sh"
-BRINGS = paths.STATE / "tunnels"  # the pid of each brought-out site's socat, until its link is closed
+BRINGS = paths.STATE / "tunnels"
 SITES = paths.STATE / "sites"  # one socket file per site shared from an agent's sandbox, named by its port
 NAMED = {"editor": "code editor", "files": "file manager", "office": "LibreOffice", "obsidian": "Obsidian"}
 TIMEOUT = 20 * 60
-BRING_WAIT = 5  # seconds a brought-out site gets to answer
+BRING_WAIT = 5
 LOCAL = ("127.0.0.1", "localhost")
 TARGET = {"type": "string", "description": "a port number, a website (like internships), or editor (code-server), files (File Browser, his home folder), office (LibreOffice) or obsidian (his notes, ~/obsidian)"}
 
@@ -89,7 +89,7 @@ def open_link(t):
         slack.send_to_me(f"Link to your {t} site: {link} (up until it's stopped or the VM restarts)")
         return f"link sent: {link}"
     brought = t not in NAMED and not answers(int(t))
-    if brought:  # nothing runs there on this machine: maybe a site in the agent's sandbox, shared once it runs this
+    if brought:
         BRINGS.mkdir(parents=True, exist_ok=True)
         (BRINGS / f"{t}.bring.pid").write_text(str(bring(int(t)).pid))
     shown = tunnel(t)
@@ -118,7 +118,7 @@ def close_link(t):
     pidfile = BRINGS / f"{t}.bring.pid"
     if pidfile.exists():
         try:
-            os.killpg(int(pidfile.read_text()), signal.SIGTERM)  # socat and its connections: its own process group
+            os.killpg(int(pidfile.read_text()), signal.SIGTERM)
         except ProcessLookupError:
             pass
         pidfile.unlink()

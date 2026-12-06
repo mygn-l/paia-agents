@@ -16,7 +16,7 @@ from general import json_files
 from general import slack
 
 USAGE_LIMIT = 90  # percent of a limit at which the agents are shut off
-WINDOWS = {"five_hour": ("5h", "5-hour"), "seven_day": ("week", "weekly")}  # (shown on screen, said to the user)
+WINDOWS = {"five_hour": ("5h", "5-hour"), "seven_day": ("week", "weekly")}
 USAGE_GUARD = paths.STATE / "usage-guard.json"  # until when the agents are paused for the usage limit (agents/session.py reads it)
 
 
